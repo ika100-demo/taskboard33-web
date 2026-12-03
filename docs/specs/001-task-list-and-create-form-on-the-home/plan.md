@@ -4,30 +4,25 @@ shape: web-nextjs
 spec_hash: 62e7027dc999
 summary: Home page lists tasks from the Task API server-side and adds tasks through a Server Action
 tasks:
-  - id: t1
-    title: Add the shared title validation
-    files: [lib/tasks/validation.ts, tests/tasks-validation.test.ts]
-    covers: [AC-001.4]
-    parallel_safe: true
-    depends_on: []
-  - id: t2
-    title: Add the server-side Task API client
-    files: [lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md]
-    covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.5, AC-001.6, AC-001.7]
-    parallel_safe: true
-    depends_on: []
-  - id: t3
-    title: Add the createTask Server Action and the TaskBoard client component
-    files: [app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css, tests/contract/adapter.ts]
-    covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7]
-    parallel_safe: true
-    depends_on: [t1, t2]
-  - id: t4
-    title: Replace the landing page with the task page
-    files: [app/page.tsx, app/_components/feature-card.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts]
-    covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.6]
-    parallel_safe: true
-    depends_on: [t2, t3]
+- id: t1
+  title: Add the shared title validation
+  files: [lib/tasks/validation.ts, tests/tasks-validation.test.ts]
+  covers: [AC-001.4]
+  parallel_safe: true
+  depends_on: []
+- id: t3
+  title: Add the createTask Server Action and the TaskBoard client component
+  files: [app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css,
+    tests/contract/adapter.ts, lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md]
+  covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7]
+  parallel_safe: true
+  depends_on: [t1]
+- id: t4
+  title: Replace the landing page with the task page
+  files: [app/page.tsx, app/_components/feature-card.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts]
+  covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.6]
+  parallel_safe: true
+  depends_on: [t3]
 ---
 
 # Plan — 001 Task list and create form on the home page
@@ -48,7 +43,25 @@ Contract, DOM hooks and exact messages: [design.md](design.md). Screens and stat
 
 **Done when:** unit tests cover "", "   ", 1 char, 200 chars, 201 chars, 200 chars with surrounding spaces, missing title; `devbox run quality` is clean.
 
-## t2 — Add the server-side Task API client
+## t3 — Add the createTask Server Action and the TaskBoard client component
+
+**Files:** app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css, tests/contract/adapter.ts, lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md
+**Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7
+**Goal:** the form, the list and the action as specified in design.md and ux.md, testable with a stub action, and the contract check wired.
+
+**Implementation notes:**
+- `app/actions.ts` (`"use server"`): `createTask({ title, dueDate })` validates with `validateTaskInput`, then calls `createTaskRequest` with the trimmed title and `dueDate || null`.
+- `task-list.tsx`: `TaskList({ tasks, labelledBy })`, exports `EMPTY_TEXT`, `NO_DUE_DATE`; `null` → `LOAD_ERROR` with `role="alert"`, `[]` → "No tasks yet", else `<ol>` of title (bold) then due date or "No due date"; never `id`/`created_at`.
+- `task-board.tsx` (`"use client"`): `TaskBoard({ initialTasks, createTask })`; controlled inputs; ids, roles and attributes exactly as in the DOM-hook table of design.md (`noValidate`, no `required`/`maxLength`).
+- Submit flow and focus rules from design.md; clear previous messages on each submit; a rejected `createTask` promise counts as `SAVE_ERROR`.
+- On success append the returned task (unless the list is in load failure), clear both fields, set the live region to `Task "<title>" added.`.
+- `icons.tsx`: add a decorative `AlertIcon` (`aria-hidden`) shown before every error text.
+- `globals.css`: field/form message styles (icon + text, thicker border on `aria-invalid` inputs, existing tokens only), task row layout wrapping under 40rem, a `.visually-hidden` utility, the new-row fade only under `prefers-reduced-motion: no-preference`; card without hover lift.
+- `tests/contract/adapter.ts`: wire `base`, `validate`, `showResponse` as in design.md, so `tests/contract.test.ts` passes.
+
+**Done when:** the acceptance tests for AC-001.3, AC-001.4, AC-001.5, AC-001.7 and the TaskList cases of AC-001.1, AC-001.2, AC-001.6 pass (those rendering `TaskBoard`/`TaskList` or calling `createTask`), `tests/contract.test.ts` passes, `devbox run quality` is clean.
+
+**Merged from t2 — Add the server-side Task API client** (tests/tasks-api.test.ts imports @/app/actions (t3), so t2's tests cannot pass until t3 lands):
 
 **Files:** lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md
 **Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.5, AC-001.6, AC-001.7
@@ -65,24 +78,6 @@ Contract, DOM hooks and exact messages: [design.md](design.md). Screens and stat
 - Add `TASK_API_URL` to `docs/env-vars.md` (Core table: default unset, server-only, base URL of the Task API).
 
 **Done when:** unit tests with a stubbed `global.fetch` cover each row of the mapping table, timeout (fake abort), refused connection and unset `TASK_API_URL`; `devbox run quality` is clean.
-
-## t3 — Add the createTask Server Action and the TaskBoard client component
-
-**Files:** app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css, tests/contract/adapter.ts
-**Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7
-**Goal:** the form, the list and the action as specified in design.md and ux.md, testable with a stub action, and the contract check wired.
-
-**Implementation notes:**
-- `app/actions.ts` (`"use server"`): `createTask({ title, dueDate })` validates with `validateTaskInput`, then calls `createTaskRequest` with the trimmed title and `dueDate || null`.
-- `task-list.tsx`: `TaskList({ tasks, labelledBy })`, exports `EMPTY_TEXT`, `NO_DUE_DATE`; `null` → `LOAD_ERROR` with `role="alert"`, `[]` → "No tasks yet", else `<ol>` of title (bold) then due date or "No due date"; never `id`/`created_at`.
-- `task-board.tsx` (`"use client"`): `TaskBoard({ initialTasks, createTask })`; controlled inputs; ids, roles and attributes exactly as in the DOM-hook table of design.md (`noValidate`, no `required`/`maxLength`).
-- Submit flow and focus rules from design.md; clear previous messages on each submit; a rejected `createTask` promise counts as `SAVE_ERROR`.
-- On success append the returned task (unless the list is in load failure), clear both fields, set the live region to `Task "<title>" added.`.
-- `icons.tsx`: add a decorative `AlertIcon` (`aria-hidden`) shown before every error text.
-- `globals.css`: field/form message styles (icon + text, thicker border on `aria-invalid` inputs, existing tokens only), task row layout wrapping under 40rem, a `.visually-hidden` utility, the new-row fade only under `prefers-reduced-motion: no-preference`; card without hover lift.
-- `tests/contract/adapter.ts`: wire `base`, `validate`, `showResponse` as in design.md, so `tests/contract.test.ts` passes.
-
-**Done when:** the acceptance tests for AC-001.3, AC-001.4, AC-001.5, AC-001.7 and the TaskList cases of AC-001.1, AC-001.2, AC-001.6 pass (those rendering `TaskBoard`/`TaskList` or calling `createTask`), `tests/contract.test.ts` passes, `devbox run quality` is clean.
 
 ## t4 — Replace the landing page with the task page
 
