@@ -1,7 +1,7 @@
 ---
 spec_id: 001-task-list-and-create-form-on-the-home
 title: Task list and create form on the home page
-status: approved
+status: building
 priority: P1
 shape: web-nextjs
 parent: ika100-demo/taskboard33-gitops:001-persistent-tasks-in-postgres-and-a-task
@@ -172,3 +172,4 @@ landing content on `/`. Smoke: page `/` loads (read-only, all envs); creating a 
 
 - 2026-12-03 created from the system plan, with its criteria (spec 147)
 - 2026-12-03 approved
+- 2026-12-03 building
