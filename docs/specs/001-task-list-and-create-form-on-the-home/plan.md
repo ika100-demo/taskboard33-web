@@ -10,6 +10,7 @@ tasks:
   covers: [AC-001.4]
   parallel_safe: true
   depends_on: []
+  done: true
 - id: t3
   title: Add the createTask Server Action and the TaskBoard client component
   files: [app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css,
