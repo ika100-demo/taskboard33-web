@@ -11,19 +11,14 @@ tasks:
   parallel_safe: true
   depends_on: []
   done: true
-- id: t3
-  title: Add the createTask Server Action and the TaskBoard client component
-  files: [app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css,
-    tests/contract/adapter.ts, lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md]
-  covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7]
-  parallel_safe: true
-  depends_on: [t1]
 - id: t4
   title: Replace the landing page with the task page
-  files: [app/page.tsx, app/_components/feature-card.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts]
-  covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.6]
+  files: [app/page.tsx, app/_components/feature-card.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts, app/actions.ts,
+    app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css, tests/contract/adapter.ts,
+    lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md]
+  covers: [AC-001.1, AC-001.2, AC-001.3, AC-001.6, AC-001.4, AC-001.5, AC-001.7]
   parallel_safe: true
-  depends_on: [t3]
+  depends_on: [t1]
 ---
 
 # Plan — 001 Task list and create form on the home page
@@ -44,7 +39,22 @@ Contract, DOM hooks and exact messages: [design.md](design.md). Screens and stat
 
 **Done when:** unit tests cover "", "   ", 1 char, 200 chars, 201 chars, 200 chars with surrounding spaces, missing title; `devbox run quality` is clean.
 
-## t3 — Add the createTask Server Action and the TaskBoard client component
+## t4 — Replace the landing page with the task page
+
+**Files:** app/page.tsx, app/_components/feature-card.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts, app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css, tests/contract/adapter.ts, lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md
+**Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.6, AC-001.4, AC-001.5, AC-001.7
+**Goal:** `/` reads the list on every request and renders the task page of ux.md instead of the template landing content.
+
+**Implementation notes:**
+- `app/page.tsx`: `export const dynamic = "force-dynamic"`; async `HomePage` awaits `listTasks()`, renders `<main id="main-content">`, `h1` "Tasks", the lead line, and `<TaskBoard initialTasks={ok ? tasks : null} createTask={createTask} />`.
+- Delete `app/_components/feature-card.tsx` (no other importer); keep `icons.tsx` and its notice.
+- `tests/page.test.tsx`: drop the template landing assertions (hero, feature cards, "Get started"); keep main-landmark and heading-structure checks against the new page (`render(await HomePage())` with stubbed `fetch`).
+- `e2e/home.spec.ts`: expect `h1` "Tasks" instead of "taskboard33-web"; replace the "Check health" link check with a direct `request.get("/api/health")`; keep the 404 and phone-width checks.
+- `e2e/smoke.spec.ts`: keep the read-only page-loads check (all envs); add a `@smoke @writes` test that creates `smoke-<uuid>` through the form and sees it as the last row within 2 s.
+
+**Done when:** the acceptance tests for AC-001.1, AC-001.2 and AC-001.6 that render the page pass, `devbox run test` (80% coverage) and `devbox run quality` are clean, and `devbox run e2e` passes without a Task API (the page shows the load-failure message and the form).
+
+**Merged from t3 — Add the createTask Server Action and the TaskBoard client component** (tests/tasks-list.test.tsx renders HomePage (app/page.tsx, t4's file); t3's acceptance tests cannot pass until t4 lands):
 
 **Files:** app/actions.ts, app/_components/task-board.tsx, app/_components/task-list.tsx, app/_components/icons.tsx, app/globals.css, tests/contract/adapter.ts, lib/tasks/api.ts, tests/tasks-api.test.ts, docs/env-vars.md
 **Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7
@@ -80,17 +90,3 @@ Contract, DOM hooks and exact messages: [design.md](design.md). Screens and stat
 
 **Done when:** unit tests with a stubbed `global.fetch` cover each row of the mapping table, timeout (fake abort), refused connection and unset `TASK_API_URL`; `devbox run quality` is clean.
 
-## t4 — Replace the landing page with the task page
-
-**Files:** app/page.tsx, app/_components/feature-card.tsx, tests/page.test.tsx, e2e/home.spec.ts, e2e/smoke.spec.ts
-**Covers:** AC-001.1, AC-001.2, AC-001.3, AC-001.6
-**Goal:** `/` reads the list on every request and renders the task page of ux.md instead of the template landing content.
-
-**Implementation notes:**
-- `app/page.tsx`: `export const dynamic = "force-dynamic"`; async `HomePage` awaits `listTasks()`, renders `<main id="main-content">`, `h1` "Tasks", the lead line, and `<TaskBoard initialTasks={ok ? tasks : null} createTask={createTask} />`.
-- Delete `app/_components/feature-card.tsx` (no other importer); keep `icons.tsx` and its notice.
-- `tests/page.test.tsx`: drop the template landing assertions (hero, feature cards, "Get started"); keep main-landmark and heading-structure checks against the new page (`render(await HomePage())` with stubbed `fetch`).
-- `e2e/home.spec.ts`: expect `h1` "Tasks" instead of "taskboard33-web"; replace the "Check health" link check with a direct `request.get("/api/health")`; keep the 404 and phone-width checks.
-- `e2e/smoke.spec.ts`: keep the read-only page-loads check (all envs); add a `@smoke @writes` test that creates `smoke-<uuid>` through the form and sees it as the last row within 2 s.
-
-**Done when:** the acceptance tests for AC-001.1, AC-001.2 and AC-001.6 that render the page pass, `devbox run test` (80% coverage) and `devbox run quality` are clean, and `devbox run e2e` passes without a Task API (the page shows the load-failure message and the form).
