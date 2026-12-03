@@ -12,7 +12,7 @@ test("the root page loads at the base URL @smoke", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("AC-001.1 the home page shows the task form and the task area @smoke", async ({ page }) => {
+test("the home page shows the task form and the task area @smoke", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
   await expect(page.getByLabel("Title")).toBeVisible();

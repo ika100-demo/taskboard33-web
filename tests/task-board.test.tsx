@@ -79,6 +79,7 @@ describe("title validation before sending", () => {
 
     const message = await screen.findByText(TITLE_ERROR);
     expect(message).toBeInTheDocument();
+    expect(message).toHaveAttribute("id", "task-title-error");
     expect(title).toHaveAttribute("aria-invalid", "true");
     expect(title.value).toBe(value);
     expect(due.value).toBe("2026-12-30");
